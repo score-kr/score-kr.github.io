@@ -17,6 +17,8 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="결시생 인정점 계산 도우미 — 모두결시 인정점 계산부터 심의 표까지">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://score-kr.github.io/">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='9' y='5' width='46' height='54' fill='%23fff' stroke='%23111418' stroke-width='4'/%3E%3Cpath d='M19 5v54' stroke='%232F5BEA' stroke-width='3' opacity='.45'/%3E%3Cpath d='M24 33l8 8 15-18' fill='none' stroke='%232F5BEA' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <script>document.documentElement.classList.add('js');try{var t=new URLSearchParams(location.search).get('theme');if(t==='mono'||t==='teal')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
 <style>
 @font-face{font-family:'ChosunNM';src:local('ChosunilboNM'),local('조선일보명조'),url('https://fastly.jsdelivr.net/gh/projectnoonnu/noonfonts_one@1.0/Chosunilbo_myungjo.woff') format('woff');font-display:swap}
@@ -118,7 +120,7 @@ header.top{background:var(--surface);border-bottom:1px solid var(--line);padding
 .pv-muted{font-size:13.5px;color:var(--muted)}
 .pv-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .pv-fields>div>span{display:block;font-family:var(--sans);font-size:12px;font-weight:600;color:var(--muted);margin-bottom:4px}
-.pv-fields b{display:block;font-weight:400;font-size:15px;border:1px solid var(--ctl);padding:7px 10px;background:var(--surface)}
+.pv-fields b{display:flex;align-items:center;height:38px;font-family:var(--sans);font-variant-numeric:tabular-nums;font-weight:400;font-size:15px;border:1px solid var(--ctl);padding:0 9px;background:var(--surface)}   /* 3번 입력칸과 같은 모양(고딕·38px) */
 .pv-preview{margin:16px 0 0;padding:12px 14px;background:var(--accent-soft);font-family:var(--sans);font-size:14px}
 .pv-preview b{font-size:19px;color:var(--accent-ink);margin-left:8px}
 .pv-btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px}
@@ -513,6 +515,7 @@ footer .maker a{color:inherit;text-underline-offset:2px}
 .tour{position:fixed;top:0;right:0;bottom:0;left:0;z-index:60}
 .tour-veil{position:absolute;top:0;right:0;bottom:0;left:0}
 .tour-ring{position:fixed;left:50%;top:42%;width:0;height:0;box-shadow:0 0 0 200vmax rgba(17,20,24,.55);pointer-events:none}   /* 짚는 곳만 밝게, 둘레는 어둡게 */
+.tour-ring:not(.whole){outline:2px solid var(--pen)}   /* 흰 바탕에서도 짚는 곳 경계가 또렷하게(움직이지 않는 가는 선) */
 .tour-card{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);width:min(540px,calc(100vw - 32px));max-height:calc(100vh - 40px);overflow:auto;background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--pen);padding:16px 20px;box-shadow:0 18px 40px -18px rgba(16,24,40,.5)}
 .tour-card.top{top:20px;bottom:auto}   /* 짚는 곳이 화면 아래쪽이면 안내 상자를 위로 */
 .tour-count{margin:0 0 2px;font-family:var(--sans);font-size:13px;font-weight:700;color:var(--accent-ink)}
@@ -2063,7 +2066,8 @@ function computeCore(c, t, S, opts){
   // 나이스에 넣는 방법
   const fkey = (general ? 'g_' : '') + mid;
   const edited = isEdited(S, fkey);
-  const manualLine = '{수동입력} 기준점수 ' + fx(res.capBase ? cap : baseRaw, 2) + ' · 인정점 ' + fx(res.value, digits);
+  // 인정 비율을 따로 곱하지 않으면(수식에 ‘인정비율’이 있거나 최하점처럼 비율 없는 방식) 수식 값이 곧 인정점이라 ‘기준점수’를 따로 적지 않아요
+  const manualLine = applyP ? '{수동입력} 기준점수 ' + fx(res.capBase ? cap : baseRaw, 2) + ' · 인정점 ' + fx(res.value, digits) : '{수동입력} 인정점 ' + fx(res.value, digits);
   if (general){
     res.neisLine = (def.neis && !edited) ? '나이스 일반결시 ‘' + def.name + '’ 설정이면 자동 산출 · 검산값 ' + fx(res.value, digits) : '나이스 ' + manualLine;
   } else {
@@ -2393,7 +2397,7 @@ function updateFed(key){
   const k = fkeyInfo(key), fv = document.querySelector('[data-fview="' + key + '"]');
   if (fv) fv.innerHTML = formulaViewHtml(k.id, k.general);
 }
-function afterFormulaChange(key){ validateFormulas(); updateFed(key); renderCases(); refresh(); }
+function afterFormulaChange(key){ validateFormulas(); updateFed(key); renderStats(); renderCases(); refresh(); }   // 수식이 최고점·표준편차를 쓰게 되면 3번 고사 통계 상세 열도 펼쳐요
 
 /* --- 동작 --- */
 function fedBuilderSet(key, patch){
@@ -2846,9 +2850,27 @@ $('#case-filter').addEventListener('input', e => { if (e.target.id === 'case-q')
 const statsUi = {open:false, detail:false};   // 화면 상태(저장하지 않아요). detail: ‘상세 열 보기’
 const STAT_DETAIL = ['total', 'count', 'max', 'sd'];   // ‘상세 열 보기’로 펼치는 열
 function statHasDetail(){ return state.examStats.some(s => STAT_DETAIL.some(k => isNum(s[k]))); }   // 값이 있으면 저절로 펼쳐요
+/* 지금 규정이 최고점·표준편차를 쓰면(상한 ‘응시자 최고점’, 켠 모두결시 방식·일반결시 검산 수식) 상세 열이 필요해요 */
+function statRuleNeedsDetail(S){
+  S = S || state.settings;
+  if (S.cap === 'max') return true;
+  const need = new Set();
+  S.order.filter(id => S.enabled[id]).forEach(id => { try { varsOf(parseFormula(methodFormula(S, id, false)), need); } catch(e){} });
+  try { varsOf(parseFormula(methodFormula(S, S.generalMethod, true)), need); } catch(e){}
+  return need.has('결시고사최고점') || need.has('결시고사표준편차');
+}
+function statForceNote(hasVal, rule){ return hasVal ? ' — 값이 있어 펼쳐 뒀어요' : rule ? ' — 지금 규정에 최고점·표준편차가 쓰여 펼쳐 뒀어요' : ''; }
+/* 통계를 입력하는 동안(다시 그리지 않고) ‘상세 열 보기’ 체크칸의 잠금·안내를 맞춰요 */
+function syncStatDetailChk(){
+  const c = document.querySelector('#stats input[data-stat-detail]'), t = document.querySelector('#stats table.stbl'); if (!c || !t) return;
+  const hasVal = statHasDetail(), rule = statRuleNeedsDetail(), forced = hasVal || rule, full = t.classList.contains('full');
+  if (full && !forced) statsUi.detail = true;   // 입력 중에는 열을 접지 않고 펼친 채로 둬요
+  c.checked = full; c.disabled = forced; c.title = forced ? '상세 열이 필요해서 펼쳐 둬요' : '';
+  const n = c.parentElement.querySelector('.stat-forced'); if (n) n.textContent = statForceNote(hasVal, rule);
+}
 function renderStats(){
   const el = $('#stats'); if (!el) return;
-  const L = state.examStats, forced = statHasDetail(), full = forced || !!statsUi.detail;
+  const L = state.examStats, hasVal = statHasDetail(), rule = statRuleNeedsDetail(), forced = hasVal || rule, full = forced || !!statsUi.detail;
   const dc = k => STAT_DETAIL.includes(k) ? ' class="d"' : '';
   const num = (s, k) => {
     if (k === 'avg'){ const a = statAvgAttrs(s); return '<td><input type="number" step="any" inputmode="decimal" data-st="avg" value="' + esc(a.val) + '" aria-label="평균"' + (a.dis ? ' disabled placeholder="' + esc(a.ph) + '" title="' + esc(a.tip) + '"' : '') + '></td>'; }
@@ -2856,7 +2878,7 @@ function renderStats(){
   };
   const rows = L.map(s => '<tr data-stid="' + s.id + '"><td><input type="text" data-st="subject" value="' + esc(s.subject) + '" placeholder="예: 과학" aria-label="과목"></td><td><input type="text" data-st="exam" value="' + esc(s.exam) + '" placeholder="예: 1차 정기시험" aria-label="고사"></td>' +
     STAT_KEYS.map(k => num(s, k)).join('') + '<td class="c" data-stlinks>' + statLinks(s) + '명</td><td class="c"><button type="button" class="icon danger" data-act="del-stat">삭제</button></td></tr>').join('');
-  const detailChk = '<label class="chk stat-detail"><input type="checkbox" data-stat-detail' + (full ? ' checked' : '') + (forced ? ' disabled title="상세 열에 넣은 값이 있어 펼쳐 둬요"' : '') + '> 상세 열 보기 (총점·응시생수·최고점·표준편차)' + (forced ? ' <span class="muted small">— 값이 있어 펼쳐 뒀어요</span>' : '') + '</label>';
+  const detailChk = '<label class="chk stat-detail"><input type="checkbox" data-stat-detail' + (full ? ' checked' : '') + (forced ? ' disabled title="상세 열이 필요해서 펼쳐 둬요"' : '') + '> 상세 열 보기 (총점·응시생수·최고점·표준편차)<span class="muted small stat-forced">' + statForceNote(hasVal, rule) + '</span></label>';
   el.innerHTML = '<details class="stats"' + (statsUi.open ? ' open' : '') + '><summary>과목별 고사 통계 <span class="muted small">— 같은 과목·고사의 평균·최고점 등을 한 번만 넣고 결시생마다 연결해요 (' + L.length + '건)</span></summary>' +
     (L.length ? detailChk + '<div class="tblwrap"><table class="tbl minitbl stbl ' + (full ? 'full' : 'compact') + '"><tr><th class="w-subj">과목</th><th class="w-exam">고사</th>' + STAT_KEYS.map(k => '<th class="w-num' + (STAT_DETAIL.includes(k) ? ' d' : '') + '">' + STAT_LABEL[k] + '</th>').join('') + '<th class="c w-link">연결</th><th class="c w-del"></th></tr>' + rows + '</table></div>'
       : '<p class="small muted" style="margin:4px 0 8px">아직 없어요. 같은 시험을 본 결시생이 여럿이면 평균을 한 번만 넣고 고사마다 연결하세요.</p>') +
@@ -3007,6 +3029,7 @@ function updateSemesterOut(){
   h += '<ol class="steps-ol small"><li>환산 점수 = 점수 ÷ 만점 × 반영비율, 모두 더하면 ' + flong(o.rawSum) + '</li><li>합계는 소수 셋째 자리에서 반올림해 둘째 자리까지 → ' + fx(o.total2, 2) + '</li><li>원점수는 합계를 소수 첫째 자리에서 반올림 → ' + (isNum(o.raw0) ? o.raw0 : '—') + '</li>' + (sem.scale !== 'none' ? '<li>성취도는 원점수로 정해요 (' + (sem.scale === 'five' ? state.settings.grade5.map((g, i) => 'ABCD'[i] + ' ' + g + '↑').join(' · ') + (sem.isu ? ' · E 40↑ · I 40 미만(미이수)' : ' · E 그 미만') : state.settings.grade3.map((g, i) => 'AB'[i] + ' ' + g + '↑').join(' · ') + ' · C 그 미만') + ')</li>' : '') + '</ol>';
   h += '<p class="hint">합계를 한 번에 정수로 반올림하면 결과가 달라질 수 있어요. 예) 84.496 → (둘째 자리) 84.50 → 85, 한 번에 하면 84.</p>';
   el.innerHTML = h;
+  updateSaveState();   // 5번 점수·성취도 체계·행 추가/빼기·인정점 넣기, 2번 성취도 기준이 모두 여기를 지나요
 }
 
 /* =========================================================
@@ -3080,7 +3103,7 @@ function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add
 $('#settings').addEventListener('input', e => {
   const el = e.target, k = el.getAttribute('data-s'); if (!k) return;
   const S = state.settings;
-  if (k === 'name'){ S.name = el.value; return; }
+  if (k === 'name'){ S.name = el.value; reportDirty = true; updateSaveState(); return; }   // 4번 한글 표 제목 상자(‘…에 따름’)에 들어가요
   if (k === 'custom.name'){
     S.customName = el.value;
     const nm = document.querySelector('li[data-mid="custom"] .nm'); if (nm) nm.textContent = mName(S, 'custom');
@@ -3208,6 +3231,10 @@ $('#cases').addEventListener('input', e => {
   const c = caseOf(el); if (!c) return;
   setCaseField(c, el); refresh();
   if (el.getAttribute('data-f').indexOf('o.') === 0 || ['t.total','t.count'].includes(el.getAttribute('data-f'))) updateDerivedHints(c);
+  if (el.getAttribute('data-f') === 't.name'){   // 고사마다 다른 과목 표의 소제목도 바로
+    const tid = el.closest('[data-tid]').getAttribute('data-tid'), t = c.targets.find(x => x.id === tid), ost = document.querySelector('#cases .osplit[data-otid="' + tid + '"] .ost');
+    if (t && ost) ost.textContent = t.name || '고사 ' + (c.targets.indexOf(t) + 1);
+  }
 });
 function updateDerivedHints(c){
   // 다른 과목 평균·총점 평균 표시만 다시 그림 (입력칸은 그대로)
@@ -3306,8 +3333,9 @@ $('#stats').addEventListener('input', e => {
   const s = state.examStats.find(x => x.id === el.closest('[data-stid]').getAttribute('data-stid')); if (!s) return;
   s[k] = (k === 'subject' || k === 'exam') ? el.value : parseNum(el.value);
   updateStatAvgCell(s);
+  syncStatDetailChk();   // 상세 열 값이 생기거나 없어지면 ‘상세 열 보기’ 잠금도 바로
   const flip = syncStat(s);
-  if (!state.cases.length) return;
+  if (!state.cases.length){ updateSaveState(); return; }   // 결시생이 없으면 refresh를 안 거쳐서 여기서
   if (flip) renderCases(); else updateStatViews(s);   // 칸 모양이 바뀔 때만 다시 그리고, 아니면 값만 바꿔요
   refresh();   // 3번 미리 보기·탭 숫자(4번은 들어갈 때)
 });
@@ -3316,7 +3344,7 @@ $('#stats').addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const act = b.getAttribute('data-act');
   if (act === 'add-stat'){
-    state.examStats.push(newStat()); statsUi.open = true; renderStats(); renderCases();
+    state.examStats.push(newStat()); statsUi.open = true; renderStats(); renderCases(); updateSaveState();
     const inp = document.querySelector('#stats tr[data-stid]:last-child input[data-st="subject"]'); if (inp) inp.focus();
     return;
   }
@@ -3491,11 +3519,14 @@ function hwpItems(results){
   const items = results.map(r => {
     const c = state.cases.find(x => x.id === r.caseId) || {};
     const short = r.mid === 'lowest' ? '최하점의 차하점' : String(r.methodName || '—').replace(/\s*\(\d+순위\)$/, '');
-    return {who:r.who, grade:String(c.grade || '').trim(), cls:String(c.cls || '').trim(), num:String(c.num || '').trim(), subject:r.subject, exam:r.exam,
+    const grade = String(c.grade || '').trim(), cls = String(c.cls || '').trim(), num = String(c.num || '').trim();
+    return {who:r.who, caseId:r.caseId, grade, cls, num,
+      skey:(grade && cls && num) ? 'who:' + r.who : 'case:' + r.caseId,   // 학생을 묶는 열쇠: 학년·반·번호가 다 있으면 학번, 하나라도 비면 결시생 칸마다 따로(번호 없는 두 학생이 합쳐지지 않게)
+      subject:r.subject, exam:r.exam,
       reason:r.reasonLabel || '—', ratioText:r.ratioText || '—', kind:r.kindName, method:short, baseExam:r.baseExam || '—',
       baseScore:cellValue(r, 'baseScore'), baseAvg:cellValue(r, 'baseAvg'), targetAvg:cellValue(r, 'targetAvg'), value:cellValue(r, 'value'),
-      // 보정 기준점수(나이스 {수동입력}에 넣는 기준점수): 최하점·0점·직접 입력에는 없어요
-      baseRaw:(r.ok && r.mid !== 'lowest' && isNum(r.baseRaw)) ? fx(r.capBase ? r.cap : r.baseRaw, 2) : '—',
+      // 보정 기준점수(나이스 {수동입력}에 넣는 기준점수): 최하점·0점·직접 입력, 그리고 인정 비율을 따로 곱하지 않는 방식(수식 값이 곧 인정점)에는 없어요
+      baseRaw:(r.ok && r.mid !== 'lowest' && r.applyP && isNum(r.baseRaw)) ? fx(r.capBase ? r.cap : r.baseRaw, 2) : '—',
       note:String(c.note || '').trim(),
       ok:r.ok, err:r.err, mid:r.mid, calc:r.ok ? fullCalcText(r) : '계산할 수 없어요 (' + (r.err || '값이 더 필요해요') + ')'};
   });
@@ -3530,13 +3561,13 @@ function hwpHead(items){
 function hwpCard(items, o){
   // 위 ‘정렬’(입력한 순서·학년·반·번호·과목) 순서로 학생을 늘어놓고, 같은 학생의 카드는 시험 순서로
   const groups = [], map = new Map(), whoRank = new Map();
-  items.forEach(it => {
-    if (!whoRank.has(it.who)) whoRank.set(it.who, whoRank.size);
-    const k = it.who + '|' + it.exam;
-    if (!map.has(k)){ map.set(k, {who:it.who, exam:it.exam, list:[]}); groups.push(map.get(k)); }
+  items.forEach(it => {   // 같은 학생(skey)의 같은 시험을 한 카드로. 번호가 빈 결시생은 칸마다 따로
+    if (!whoRank.has(it.skey)) whoRank.set(it.skey, whoRank.size);
+    const k = it.skey + '|' + it.exam;
+    if (!map.has(k)){ map.set(k, {who:it.who, skey:it.skey, exam:it.exam, list:[]}); groups.push(map.get(k)); }
     map.get(k).list.push(it);
   });
-  groups.sort((a, b) => (whoRank.get(a.who) - whoRank.get(b.who)) || (items.examIdx(a.exam) - items.examIdx(b.exam)));
+  groups.sort((a, b) => (whoRank.get(a.skey) - whoRank.get(b.skey)) || (items.examIdx(a.exam) - items.examIdx(b.exam)));
   return groups.map(g => {
     // 칸마다 너비를 적어야 한글이 긴 글에 맞춰 표를 넓히지 않아요(이름 칸 24%, 과목 칸은 나머지를 나눠요)
     const n = g.list.length, lab = HW_TH + 'width:24%;', vw = 'width:' + (Math.round(760 / n) / 10) + '%;', all = 'width:76%;';
@@ -3597,7 +3628,7 @@ function hwpKlass(items, o){
   let h = '';
   classes.forEach(c => {
     const subs = [], studs = [];
-    c.list.forEach(it => { if (subs.indexOf(it.subject) < 0) subs.push(it.subject); const sk = it.num || it.who; if (studs.indexOf(sk) < 0) studs.push(sk); });
+    c.list.forEach(it => { if (subs.indexOf(it.subject) < 0) subs.push(it.subject); if (studs.indexOf(it.skey) < 0) studs.push(it.skey); });   // 번호가 빈 결시생은 칸마다 따로 한 줄
     h += hwP('<b>' + (c.grade ? esc(c.grade) + '학년 ' : '') + (c.cls ? esc(c.cls) + '반' : (c.grade ? '' : '학년·반 없음')) + '</b>', 'margin-top:4pt;');
     // 칸마다 너비(번호·성명·고사 10%, 구분 16~19%, 과목은 나머지를 나눠요)
     const wGu = o.calc ? 19 : 16, wSub = 'width:' + (Math.round((100 - 20 - (o.name ? 10 : 0) - wGu) / subs.length * 10) / 10) + '%;';
@@ -3607,7 +3638,7 @@ function hwpKlass(items, o){
     const kinds = [['인정점', it => '<b>' + esc(it.value) + '</b>'], ['기준 원점수', it => esc(hwDash(it.baseScore) ? '—' : it.baseScore)]]
       .concat(o.calc ? [['보정 기준점수', it => esc(it.baseRaw)]] : []).concat([['결시명칭', it => esc(it.reason)]]);
     studs.forEach(sk => {
-      const mine = c.list.filter(it => (it.num || it.who) === sk);
+      const mine = c.list.filter(it => it.skey === sk);
       const exams = []; mine.slice().sort((a, b) => items.examIdx(a.exam) - items.examIdx(b.exam)).forEach(it => { if (exams.indexOf(it.exam) < 0) exams.push(it.exam); });
       exams.forEach((e, ei) => {
         kinds.forEach(([lab, fn], li) => {
@@ -4032,9 +4063,9 @@ function scrollToSteps(){
 }
 
 /* 숫자 줄바꿈 막기: 숫자(47.86, 2-3-15, 1·2차, 80%)가 줄 끝에서 쪼개지거나
-   바로 앞 기호(× ÷ = − → ≈)·성취도 글자(A~E)와 떨어지지 않게 <num-k>(줄바꿈 없음)로 묶어요.
+   바로 앞 기호(× ÷ = − → ≈)·성취도 글자(A~E, 미이수 I)와 떨어지지 않게 <num-k>(줄바꿈 없음)로 묶어요.
    화면이 새로 그려질 때마다(MutationObserver) 새로 생긴 글자에도 적용돼요. */
-const NUM_RE = /(?:[×÷=−+→≈~±]\s?|\b[A-E]\s)?[-−+]?\d+(?:[.,·\-–/:]\d+)*(?:[%‰²³↑]|[가-힣]{1,3})?/g;
+const NUM_RE = /(?:[×÷=−+→≈~±]\s?|\b[A-EI]\s)?[-−+]?\d+(?:[.,·\-–/:]\d+)*(?:[%‰²³↑]|[가-힣]{1,3})?/g;
 // 한글 표 미리보기·인쇄 칸에는 넣지 않아요(드래그해 복사하거나 인쇄할 때 낯선 태그가 섞이지 않게)
 const NW_SKIP = 'script,style,textarea,select,option,svg,num-k,[contenteditable],.hwp-paper,#hwp-print';
 function numTexts(root, out){
