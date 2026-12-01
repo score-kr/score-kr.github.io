@@ -258,10 +258,10 @@ label.field{font-weight:400}
 /* 설명글: 명조는 획이 가늘어 14px보다 작으면 흐려 보여요 */
 .hint{font-size:14px;color:var(--muted);line-height:1.6}
 /* 입력칸은 고딕 + 고정폭 숫자(검산할 때 숫자가 또렷하게). 안내 글은 명조 그대로 */
-input[type=text],input[type=number],select,textarea{font-family:var(--sans);font-size:15px;padding:7px 9px;border:1px solid var(--ctl);background:var(--surface);color:var(--ink);width:100%;min-width:0}
+input[type=text],input[type=number],input[type=search],select,textarea{font-family:var(--sans);font-size:15px;padding:7px 9px;border:1px solid var(--ctl);background:var(--surface);color:var(--ink);width:100%;min-width:0}
 /* 칸·버튼 높이를 38px로 맞춤 */
-input[type=text],input[type=number],select{height:38px;padding-top:0;padding-bottom:0}
-input[type=text],input[type=number],textarea{font-variant-numeric:tabular-nums}
+input[type=text],input[type=number],input[type=search],select{height:38px;padding-top:0;padding-bottom:0}
+input[type=text],input[type=number],input[type=search],textarea{font-variant-numeric:tabular-nums}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--focus);outline-offset:1px;border-color:var(--accent)}
 select{font-family:var(--sans);font-size:14.5px}
 .inline{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -398,7 +398,15 @@ details.mex>summary:hover{border-color:var(--accent)}
 .hwp-sortnote{margin:0 0 6px}
 details.hwp-prev{background:var(--subtle);margin:8px 0 6px}
 details.hwp-prev[open]{padding-bottom:14px}
-.paper-wrap{max-height:620px;overflow:auto;background:#D9DDE3;padding:14px;border:1px solid var(--line2)}
+.paper-wrap{max-height:620px;overflow:auto;scrollbar-gutter:stable;background:#D9DDE3;padding:14px;border:1px solid var(--line2)}
+/* 미리보기 크기: 화면 폭에 맞춰 보기(기본) / 원래 크기(100%) */
+.fitbar{display:inline-flex;margin:0 0 8px;border:1px solid var(--ctl);background:var(--surface)}
+.fitbar button{min-height:32px;padding:3px 12px;border:0;border-left:1px solid var(--ctl);font-size:13.5px}
+.fitbar button:first-child{border-left:0}
+.fitbar button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.paper-fit{margin:0 auto}
+.paper-fit.scaled{overflow:hidden}
+.paper-fit.scaled>.hwp-paper{transform-origin:top left;margin:0}
 .hwp-paper{width:210mm;min-height:80mm;margin:0 auto;background:#fff;padding:18mm 30mm;box-shadow:0 6px 18px -10px rgba(0,0,0,.35);color:#000;word-break:keep-all}
 .hwp-paper.land{width:297mm;padding:12mm}   /* 한 줄 표: A4 가로 */
 .hwp-paper p{margin:0 0 4pt}
@@ -413,11 +421,19 @@ details.hwp-prev[open]{padding-bottom:14px}
 /* 다 넣은 결시생은 접어서 머리줄(과목·결시명칭) + 미리 보기 한 줄로 */
 .case .cmeta{display:none;font-family:var(--sans);font-size:14px;font-weight:600;color:var(--ink2)}
 .case.folded{padding-bottom:12px}
-.case.folded>:not(.ch):not(.preview){display:none}
+.case.folded>:not(.ch){display:none}   /* 접으면 머리줄만(결과는 머리줄 칩에 있어 미리 보기는 숨겨요) */
 .case.folded>.ch{margin-bottom:0}
 .case.folded .cmeta{display:block}
-.case.folded>.ch>h3,.case.folded>.ch>.chip,.case.folded>.ch>.cmeta{cursor:pointer}
-.case.folded>.preview{margin-top:8px}
+.case.folded>.ch>h3,.case.folded>.ch>.chip,.case.folded>.ch>.cmeta,.case.folded>.ch>.cstat{cursor:pointer}
+/* 머리줄 결과 칩·단추 */
+.case>.ch .cstat{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center}
+.case>.ch .cstat:empty{display:none}
+.case>.ch .cstat .chip{font-size:13.5px;padding:3px 9px}
+.chip.cval{background:var(--surface);color:var(--accent-ink);box-shadow:inset 0 0 0 1px var(--accent-line);font-family:var(--sans);font-weight:700;font-variant-numeric:tabular-nums}
+.case>.ch .cbtns{display:inline-flex;flex-wrap:wrap;gap:6px}
+.case>.ch .cbtns .short{display:none}
+.case.flash{box-shadow:0 0 0 3px var(--accent-line);transition:box-shadow .3s}   /* 4번에서 ‘3단계에서 수정’으로 왔을 때 잠깐 표시 */
+@media (max-width:480px){.case>.ch .cbtns .long{display:none}.case>.ch .cbtns .short{display:inline}}
 .grp{border-top:1px dashed var(--line);margin-top:12px;padding-top:10px}
 .grp>.gt{font-family:var(--sans);font-weight:600;font-size:14.5px;margin-bottom:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .grp>.gt .why{font-family:var(--serif);font-weight:400;font-size:14px;color:var(--muted)}
@@ -426,10 +442,22 @@ details.hwp-prev[open]{padding-bottom:14px}
 /* 고사마다 다른 응시 과목(1·2차 모두결시) */
 .osplit{border-left:3px solid var(--accent-line);padding:2px 0 2px 10px;margin:0 0 12px}
 .osplit .ost{font-family:var(--sans);font-weight:600;font-size:14.5px;margin:2px 0 6px}
-/* 과목별 고사 통계 */
+/* 3번 결시생 거르기 */
+.cfilter{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 12px;padding:8px 10px;background:var(--subtle);border:1px solid var(--line2)}
+.cf-chips{display:inline-flex;flex-wrap:wrap;border:1px solid var(--ctl);background:var(--surface)}
+.cf-chips button{min-height:34px;padding:4px 12px;border:0;border-left:1px solid var(--ctl);font-size:14px;white-space:nowrap}
+.cf-chips button:first-child{border-left:0}
+.cf-chips button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.cfilter #case-q{flex:1 1 220px;max-width:340px;height:36px}
+.cf-note{font-family:var(--sans);font-size:14px;color:var(--ink2)}
+@media (max-width:560px){.cfilter #case-q{max-width:none}}
+/* 과목별 고사 통계: 기본은 자주 쓰는 열(과목·고사·평균·만점·최하점·연결·삭제)만, ‘상세 열 보기’로 총점·응시생수·최고점·표준편차 */
 details.stats{background:var(--surface);margin:0 0 14px}
-.stbl{min-width:900px;table-layout:fixed}
-.stbl th{width:9%}.stbl th:nth-child(1){width:10%}.stbl th:nth-child(2){width:15%}.stbl th:nth-child(10),.stbl th:nth-child(11){width:6%}
+.stbl{table-layout:fixed;min-width:640px}
+.stbl.compact .d{display:none}
+.stbl th.w-subj{width:16%}.stbl th.w-exam{width:21%}.stbl th.w-num{width:14%}.stbl th.w-link{width:10%}.stbl th.w-del{width:11%}   /* 숫자 칸(평균·만점·최하점)이 잘리지 않게 넉넉히 */
+.stbl.full{min-width:900px}.stbl.full th.w-subj{width:10%}.stbl.full th.w-exam{width:15%}.stbl.full th.w-num{width:9%}.stbl.full th.w-link,.stbl.full th.w-del{width:6%}
+.stat-detail{margin:2px 0 8px}
 .stbl input[data-st="avg"]:disabled::placeholder{color:var(--muted);opacity:1}   /* 총점 ÷ 응시생수로 낸 평균(잠긴 칸)도 읽히게 */
 .trow.linked{border-left:3px solid var(--accent-line)}
 .minitbl input{height:34px;padding:0 8px;font-size:14.5px;font-family:var(--sans);font-variant-numeric:tabular-nums}
@@ -448,6 +476,8 @@ table.restbl td.l{min-width:8em}
 .restbl .big{font-family:var(--sans);font-weight:700;font-size:15.5px;color:var(--accent-ink);white-space:nowrap}
 .detail{border:1px solid var(--line2);padding:12px 16px;margin:0 0 12px;background:var(--surface)}
 .detail .dh{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.detail .dh .edit-go{color:var(--accent-ink);border-color:var(--accent-line)}
+.detail .dh .edit-go:hover{background:var(--accent-soft)}
 .detail .dh .t{font-family:var(--sans);font-weight:700;font-size:15.5px}
 .detail .dh .v{font-family:var(--sans);font-weight:700;font-size:19px;color:var(--accent-ink);white-space:nowrap}
 .steps-ol{margin:4px 0 6px;padding-left:24px}
@@ -1211,6 +1241,7 @@ footer .maker a{color:inherit;text-underline-offset:2px}
     <button class="danger" data-act="clear-cases">모두 지우기</button>
   </div>
   <div id="stats" class="no-print"></div>
+  <div id="case-filter" class="cfilter no-print" hidden></div>
   <div id="cases"></div>
   <div class="stepnav no-print"><a class="btn" href="#rules">← 규정 맞추기</a><a class="btn primary" href="#report">다음: 결과·내보내기 →</a></div>
 </section>
@@ -2695,8 +2726,11 @@ function renderCase(c, idx){
   const folded = foldedCases.has(c.id);
   return '<div class="case' + (folded ? ' folded' : '') + '" data-cid="' + c.id + '">' +
     '<div class="ch"><h3>결시생 ' + (idx + 1) + '</h3><span class="chip acc">' + esc(whoOf(c)) + '</span><span class="cmeta">' + esc(caseMeta(c)) + '</span><span class="grow"></span>' +
-      '<button type="button" class="icon" data-act="fold-case" aria-expanded="' + (folded ? 'false' : 'true') + '" title="입력 칸을 접고 미리 보기만 남겨요">' + (folded ? '펼치기' : '접기') + '</button>' +
-      '<button type="button" class="icon" data-act="dup-case" title="같은 학생의 다른 과목을 넣을 때">복제</button><button type="button" class="icon danger" data-act="del-case">삭제</button></div>' +
+      '<span class="cstat" data-cstat="' + c.id + '">' + caseStatHtml(c) + '</span>' +   // 지금 계산 결과(값·값 필요·나이스 차이)
+      '<span class="cbtns"><button type="button" class="icon" data-act="fold-case" aria-expanded="' + (folded ? 'false' : 'true') + '" title="입력 칸을 접고 머리줄만 남겨요">' + (folded ? '펼치기' : '접기') + '</button>' +
+      '<button type="button" class="icon" data-act="dup-case" aria-label="같은 학생 다른 과목" title="학년·반·번호와 결시명칭을 복사해요. 같은 학생이 다른 과목도 결시했을 때"><span class="long">같은 학생 다른 과목</span><span class="short">같은 학생</span></button>' +
+      '<button type="button" class="icon" data-act="dup-subject" title="과목·결시 고사·고사 통계·평균·최하점을 복사하고 학년·반·번호와 학생 점수는 비워요. 같은 시험의 다른 결시생을 넣을 때">같은 과목</button>' +
+      '<button type="button" class="icon danger" data-act="del-case">삭제</button></span></div>' +
     '<div class="grid">' +
       numInput('grade', parseNum(c.grade), '학년', {int:true}) + numInput('cls', parseNum(c.cls), '반', {int:true}) + numInput('num', parseNum(c.num), '번호', {int:true}) +
       txtInput('subject', c.subject, '과목', {ph:'예: 과학'}) +
@@ -2719,6 +2753,16 @@ function caseMeta(c){
   const S = state.settings, labels = [];
   c.targets.forEach(t => { const r = reasonOf(S, c, t), s = r ? r.label + ' ' + reasonText(r) : '결시명칭 없음'; if (labels.indexOf(s) < 0) labels.push(s); });   // 고사마다 결시명칭이 다르면 모두
   return [String(c.subject || '').trim() || '과목 없음', labels.join('·') || '결시명칭 없음', c.kind === 'general' ? '일반결시' : '모두결시'].join(' · ');
+}
+/* 머리줄 결과 칩: 모두 계산되면 ‘1차 67.54 · 2차 70.78’, 하나라도 값이 없으면 빨강 ‘값 필요’, 나이스 값과 다르면 ‘나이스 차이’ */
+function shortExam(name){ const s = String(name || '').trim(), m = s.match(/^(\d+)\s*차/); return m ? m[1] + '차' : s.length > 8 ? s.slice(0, 7) + '…' : (s || '고사'); }
+function caseFlags(c, rs){ rs = rs || lastResults.filter(r => r.caseId === c.id); return {rs, miss: rs.some(r => !r.ok), neis: rs.some(r => r.ok && r.neisCheck && !r.neisCheck.same)}; }
+function caseStatHtml(c, rs){
+  const f = caseFlags(c, rs), d = state.settings.digits; if (!f.rs.length) return '';
+  const miss = f.rs.filter(r => !r.ok), diff = f.rs.filter(r => r.ok && r.neisCheck && !r.neisCheck.same);
+  return (f.miss ? '<span class="chip bad" title="' + esc(miss.map(r => r.exam + ': ' + r.err).join('\n')) + '">값 필요</span>'
+      : '<span class="chip cval" title="계산한 인정점">' + f.rs.map(r => esc(shortExam(r.exam)) + ' ' + fx(r.value, d)).join(' · ') + '</span>') +
+    (f.neis ? '<span class="chip warn" title="' + esc(diff.map(r => r.exam + ': 나이스 ' + fnum(r.neis) + '점, 계산 ' + fx(r.value, d) + '점').join('\n')) + '">나이스 차이</span>' : '');
 }
 function setFold(c, on){
   if (!c) return;
@@ -2744,26 +2788,77 @@ function renderCases(){
   [...foldedCases].forEach(id => { if (!state.cases.some(c => c.id === id)) foldedCases.delete(id); });
   if (!state.cases.length){
     el.innerHTML = '<div class="empty">아직 결시생이 없어요. <b>+ 결시생 추가</b>를 누르거나, 처음이라면 <b>예시로 채워 보기</b>로 어떻게 나오는지 먼저 보세요.</div>';
-    updateFoldAll();
+    updateFoldAll(); updateCaseFilter();
     return;
   }
   el.innerHTML = state.cases.map(renderCase).join('');
   updateFoldAll();
   updateStatLinks();
+  applyCaseFilter();
 }
+/* 3번 결시생 거르기(3명 이상일 때): 전체·값 필요·나이스 차이 + 과목·학번 찾기. 화면에서만 숨기고 계산·내보내기는 그대로예요.
+   거르기를 바꾼 그때 맞은 결시생을 기억해 두어, 입력하다 조건이 바뀌어도 칸이 바로 사라지지 않아요(새로 넣은 결시생은 보여요) */
+const caseView = {mode:'all', q:'', known:null, keep:null};   // 화면 상태(저장하지 않아요)
+function caseFilterOn(){ return caseView.mode !== 'all' || !!caseView.q.trim(); }
+function caseQueryHit(c, q){
+  q = String(q || '').trim().toLowerCase(); if (!q) return true;
+  const compact = q.replace(/[\s-]/g, '');   // 2315, 2 3 15 처럼 숫자만 쳐도 학번으로 찾아요
+  return String(c.subject || '').toLowerCase().includes(q) || whoOf(c).includes(q) ||
+    (/^\d{2,}$/.test(compact) && [c.grade, c.cls, c.num].map(x => String(x || '').trim()).join('').includes(compact));
+}
+function caseMatches(c){ const f = caseFlags(c); return (caseView.mode === 'all' || (caseView.mode === 'miss' ? f.miss : f.neis)) && caseQueryHit(c, caseView.q); }
+function caseShown(c){ return !caseFilterOn() || !caseView.known || !caseView.known.has(c.id) || caseView.keep.has(c.id); }
+function setCaseFilter(mode, q){
+  if (mode != null) caseView.mode = mode;
+  if (q != null) caseView.q = q;
+  caseView.known = new Set(state.cases.map(c => c.id));
+  caseView.keep = new Set(state.cases.filter(caseMatches).map(c => c.id));
+  applyCaseFilter();
+}
+function applyCaseFilter(){
+  state.cases.forEach(c => { const card = document.querySelector('#cases [data-cid="' + c.id + '"]'); if (card) card.hidden = !caseShown(c); });
+  updateCaseFilter();
+}
+function updateCaseFilter(){
+  const bar = $('#case-filter'); if (!bar) return;
+  const n = state.cases.length;
+  if (n < 3 && caseFilterOn()){ caseView.mode = 'all'; caseView.q = ''; caseView.known = caseView.keep = null; document.querySelectorAll('#cases .case[hidden]').forEach(x => { x.hidden = false; }); }   // 3명 아래로 줄면 풀어요
+  bar.hidden = n < 3; if (n < 3) return;
+  if (!bar.firstChild) bar.innerHTML = '<div class="cf-chips" role="group" aria-label="결시생 거르기">' + [['all', '전체'], ['miss', '값 필요'], ['neis', '나이스 차이']].map(x => '<button type="button" data-cf="' + x[0] + '" aria-pressed="false">' + x[1] + ' (<span data-cfn="' + x[0] + '">0</span>)</button>').join('') + '</div>' +
+    '<input type="search" id="case-q" placeholder="과목·학번 찾기 (예: 과학, 2-3-15)" aria-label="과목·학번으로 찾기" autocomplete="off"><span class="cf-note" aria-live="polite"></span>';
+  let miss = 0, neis = 0; state.cases.forEach(c => { const f = caseFlags(c); if (f.miss) miss++; if (f.neis) neis++; });
+  const cnt = {all:n, miss, neis};
+  bar.querySelectorAll('[data-cfn]').forEach(s => { const v = String(cnt[s.getAttribute('data-cfn')]); if (s.textContent !== v) s.textContent = v; });
+  bar.querySelectorAll('button[data-cf]').forEach(b => b.setAttribute('aria-pressed', String(b.getAttribute('data-cf') === caseView.mode)));
+  const qi = bar.querySelector('#case-q'); if (qi && document.activeElement !== qi && qi.value !== caseView.q) qi.value = caseView.q;
+  const hid = state.cases.filter(c => !caseShown(c)).length, note = bar.querySelector('.cf-note');
+  const nh = hid ? (hid < n ? hid + '명은 숨겼어요' : '맞는 결시생이 없어요') + ' <button type="button" class="ghost" data-cf="reset">모두 보기</button>' : '';
+  if (note.getAttribute('data-h') !== nh){ note.setAttribute('data-h', nh); note.innerHTML = nh; }
+}
+$('#case-filter').addEventListener('click', e => {
+  const b = e.target.closest('button[data-cf]'); if (!b) return;
+  const k = b.getAttribute('data-cf');
+  if (k === 'reset'){ const qi = $('#case-q'); if (qi) qi.value = ''; setCaseFilter('all', ''); return; }
+  setCaseFilter(k);
+});
+$('#case-filter').addEventListener('input', e => { if (e.target.id === 'case-q') setCaseFilter(null, e.target.value); });
 /* 3번 위 ‘과목별 고사 통계’ 표 */
-const statsUi = {open:false};
+const statsUi = {open:false, detail:false};   // 화면 상태(저장하지 않아요). detail: ‘상세 열 보기’
+const STAT_DETAIL = ['total', 'count', 'max', 'sd'];   // ‘상세 열 보기’로 펼치는 열
+function statHasDetail(){ return state.examStats.some(s => STAT_DETAIL.some(k => isNum(s[k]))); }   // 값이 있으면 저절로 펼쳐요
 function renderStats(){
   const el = $('#stats'); if (!el) return;
-  const L = state.examStats;
+  const L = state.examStats, forced = statHasDetail(), full = forced || !!statsUi.detail;
+  const dc = k => STAT_DETAIL.includes(k) ? ' class="d"' : '';
   const num = (s, k) => {
     if (k === 'avg'){ const a = statAvgAttrs(s); return '<td><input type="number" step="any" inputmode="decimal" data-st="avg" value="' + esc(a.val) + '" aria-label="평균"' + (a.dis ? ' disabled placeholder="' + esc(a.ph) + '" title="' + esc(a.tip) + '"' : '') + '></td>'; }
-    return '<td><input type="number" step="any" inputmode="decimal" data-st="' + k + '" value="' + (isNum(s[k]) ? esc(s[k]) : '') + '" aria-label="' + STAT_LABEL[k] + '"></td>';
+    return '<td' + dc(k) + '><input type="number" step="any" inputmode="decimal" data-st="' + k + '" value="' + (isNum(s[k]) ? esc(s[k]) : '') + '" aria-label="' + STAT_LABEL[k] + '"></td>';
   };
   const rows = L.map(s => '<tr data-stid="' + s.id + '"><td><input type="text" data-st="subject" value="' + esc(s.subject) + '" placeholder="예: 과학" aria-label="과목"></td><td><input type="text" data-st="exam" value="' + esc(s.exam) + '" placeholder="예: 1차 정기시험" aria-label="고사"></td>' +
     STAT_KEYS.map(k => num(s, k)).join('') + '<td class="c" data-stlinks>' + statLinks(s) + '명</td><td class="c"><button type="button" class="icon danger" data-act="del-stat">삭제</button></td></tr>').join('');
+  const detailChk = '<label class="chk stat-detail"><input type="checkbox" data-stat-detail' + (full ? ' checked' : '') + (forced ? ' disabled title="상세 열에 넣은 값이 있어 펼쳐 둬요"' : '') + '> 상세 열 보기 (총점·응시생수·최고점·표준편차)' + (forced ? ' <span class="muted small">— 값이 있어 펼쳐 뒀어요</span>' : '') + '</label>';
   el.innerHTML = '<details class="stats"' + (statsUi.open ? ' open' : '') + '><summary>과목별 고사 통계 <span class="muted small">— 같은 과목·고사의 평균·최고점 등을 한 번만 넣고 결시생마다 연결해요 (' + L.length + '건)</span></summary>' +
-    (L.length ? '<div class="tblwrap"><table class="tbl minitbl stbl"><tr><th>과목</th><th>고사</th>' + STAT_KEYS.map(k => '<th>' + STAT_LABEL[k] + '</th>').join('') + '<th class="c">연결</th><th class="c"></th></tr>' + rows + '</table></div>'
+    (L.length ? detailChk + '<div class="tblwrap"><table class="tbl minitbl stbl ' + (full ? 'full' : 'compact') + '"><tr><th class="w-subj">과목</th><th class="w-exam">고사</th>' + STAT_KEYS.map(k => '<th class="w-num' + (STAT_DETAIL.includes(k) ? ' d' : '') + '">' + STAT_LABEL[k] + '</th>').join('') + '<th class="c w-link">연결</th><th class="c w-del"></th></tr>' + rows + '</table></div>'
       : '<p class="small muted" style="margin:4px 0 8px">아직 없어요. 같은 시험을 본 결시생이 여럿이면 평균을 한 번만 넣고 고사마다 연결하세요.</p>') +
     '<div class="inline"><button type="button" class="ghost" data-act="add-stat">+ 통계 추가</button><span class="hint">총점과 응시생수를 넣으면 평균 대신 총점 ÷ 응시생수로 계산해요. 값을 고치면 연결한 결시생이 모두 다시 계산돼요.</span></div></details>';
   el.querySelector('details.stats').addEventListener('toggle', e => { statsUi.open = e.target.open; });
@@ -2843,7 +2938,8 @@ function renderResults(){
   html += '<h3 class="no-print">다. 산출 과정</h3>';
   html += results.map(res => {
     const chip = !res.ok ? '<span class="chip bad">값이 더 필요해요</span>' : (res.neisCheck ? (res.neisCheck.same ? '<span class="chip ok">나이스 값과 같아요</span>' : '<span class="chip warn">나이스 값과 ' + (res.neisCheck.diff > 0 ? '+' : '') + fx(res.neisCheck.diff, state.settings.digits) + ' 차이</span>') : '<span class="chip ok">계산됨</span>');
-    let b = '<div class="detail"><div class="dh"><span class="t">' + esc(res.who) + ' · ' + esc(res.subject) + ' · ' + esc(res.exam) + '</span><span class="chip">' + esc(res.reasonLabel || '—') + ' ' + esc(res.ratioText) + '</span><span class="chip">' + res.kindName + '</span>' + chip + '<span style="flex:1"></span>' + (res.ok ? '<span class="v">' + fx(res.value, state.settings.digits) + '점</span>' : '') + '</div>';
+    let b = '<div class="detail"><div class="dh"><span class="t">' + esc(res.who) + ' · ' + esc(res.subject) + ' · ' + esc(res.exam) + '</span><span class="chip">' + esc(res.reasonLabel || '—') + ' ' + esc(res.ratioText) + '</span><span class="chip">' + res.kindName + '</span>' + chip + '<span style="flex:1"></span>' + (res.ok ? '<span class="v">' + fx(res.value, state.settings.digits) + '점</span>' : '') +
+      '<button type="button" class="icon edit-go no-print" data-act="edit-case" data-cid="' + res.caseId + '" title="3번 결시생 입력에서 이 결시생 칸을 펼쳐 고쳐요">3단계에서 수정 →</button></div>';
     if (!res.ok) b += '<div class="box bad">' + esc(res.err) + '</div>';
     else {
       b += '<ol class="steps-ol">' + res.steps.map(s => '<li><span class="k">' + esc(s[0]) + '</span>' + esc(s[1]) + '</li>').join('') + '</ol>';
@@ -2863,11 +2959,14 @@ function renderPreviews(results){
     if (!el) return;
     const rs = results.filter(r => r.caseId === c.id);
     el.innerHTML = '<span class="lbl" style="margin-right:8px">미리 보기</span>' + rs.map(r => '<span class="pvi">' + esc(r.exam) + ' ' + (r.ok ? '<span class="val">' + fx(r.value, state.settings.digits) + '</span>점 <span class="muted small">(' + esc(r.methodName) + ')</span>' : '<span class="small t-bad">' + esc(r.err) + '</span>') + '</span>').join('');
-    const chip = document.querySelector('[data-cid="' + c.id + '"] .ch .chip');
+    const chip = document.querySelector('[data-cid="' + c.id + '"] .ch > .chip');   // 학번 칩(결과 칩은 .cstat 안)
     if (chip) chip.textContent = whoOf(c);
     const meta = document.querySelector('[data-cid="' + c.id + '"] .ch .cmeta');
     if (meta) meta.textContent = caseMeta(c);
+    const st = document.querySelector('[data-cstat="' + c.id + '"]');
+    if (st){ const h = caseStatHtml(c, rs); if (st.getAttribute('data-h') !== h){ st.setAttribute('data-h', h); st.innerHTML = h; } }   // 바뀔 때만
   });
+  updateCaseFilter();   // 거르기 칩의 숫자
 }
 
 /* =========================================================
@@ -2957,6 +3056,23 @@ function applyExample(id){
   rerenderAll();
   goTab('rules', () => { const li = document.querySelector('li[data-mid="custom"]'); if (li && li.scrollIntoView) li.scrollIntoView({behavior:'smooth', block:'center'}); });
   toast('‘' + ex.name + '’ 수식을 ‘직접 만든 수식’에 넣고 1순위로 올렸어요');
+}
+function calmMotion(){ return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); }   // 움직임 줄이기 설정이면 부드럽게 굴리지 않아요
+/* 4번 산출 과정 → 3번 그 결시생 칸으로: 거르기에 숨어 있으면 ‘전체’로 풀고, 접혀 있으면 펼친 뒤 굴려 가서 첫 빈칸(없으면 첫 칸)에 초점 */
+function editCase(cid){
+  const c = state.cases.find(x => x.id === cid); if (!c) return;
+  if (!caseShown(c)){ const qi = $('#case-q'); if (qi) qi.value = ''; caseView.mode = 'all'; caseView.q = ''; caseView.known = caseView.keep = null; }
+  goTab('students', () => {
+    applyCaseFilter();
+    setFold(c, false);
+    const card = document.querySelector('#cases [data-cid="' + cid + '"]'); if (!card) return;
+    card.scrollIntoView({behavior: calmMotion() ? 'auto' : 'smooth', block:'start'});
+    const inputs = [...card.querySelectorAll('input[type=text], input[type=number]')].filter(i => !i.disabled);
+    const skip = f => f === 'note' || f === 't.neis' || /label$/.test(f || '');   // 비워도 되는 칸(비고·나이스 값·이름표)은 건너뛰어요
+    const first = inputs.find(i => !i.value && !skip(i.getAttribute('data-f'))) || inputs[0];
+    if (first) first.focus({preventScroll:true});
+    card.classList.add('flash'); clearTimeout(editCase._t); editCase._t = setTimeout(() => card.classList.remove('flash'), 1600);
+  });
 }
 function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('on'), 2600); }
 
@@ -3143,6 +3259,19 @@ $('#cases').addEventListener('click', e => {
   if (act === 'fold-case'){ setFold(c, !foldedCases.has(c.id)); return; }
   if (act === 'del-case'){ if (!confirm('이 결시생을 지울까요?')) return; state.cases = state.cases.filter(x => x !== c); }
   else if (act === 'dup-case'){ const d = JSON.parse(JSON.stringify(c)); d.id = newId('c'); d.subject = ''; d.targets.forEach(t => { t.id = newId('t'); t.statId = ''; t.avg = null; t.total = null; t.count = null; t.neis = null; t.max = null; t.lowest = null; t.sd = null; t.manual = null; }); d.prev = {label:c.prev.label, score:null, avg:null}; d.perf = {score:null, avg:null, full:null}; d.general = {label:c.general.label, score:null, avg:null, sd:null}; d.others.forEach(o => o.id = newId('o')); d.targets.forEach(t => { t.others = (t.others || []).map(o => Object.assign({}, o, {id:newId('o')})); }); state.cases.splice(state.cases.indexOf(c) + 1, 0, d); toast('학년·반·번호와 결시명칭을 복사했어요. 과목과 점수를 넣으세요'); }
+  else if (act === 'dup-subject'){   // 같은 과목(같은 시험의 다른 결시생): 과목·결시 고사·고사 통계·평균·최하점 같은 시험 값은 그대로, 학년·반·번호와 학생 점수만 비워요
+    const d = JSON.parse(JSON.stringify(c)); d.id = newId('c'); d.grade = ''; d.cls = ''; d.num = ''; d.note = '';
+    const blank = o => Object.assign({}, o, {id:newId('o'), score:null});   // 다른 과목: 과목 이름·평균은 두고 학생 점수만
+    d.others = (d.others || []).map(blank);
+    d.targets.forEach(t => { t.id = newId('t'); t.neis = null; t.manual = null; t.others = (t.others || []).map(blank); });
+    d.prev = Object.assign({}, c.prev, {score:null}); d.perf = Object.assign({}, c.perf, {score:null}); d.general = Object.assign({}, c.general, {score:null});
+    state.cases.splice(state.cases.indexOf(c) + 1, 0, d);
+    renderCases(); refresh({sem:true});
+    const card = document.querySelector('#cases [data-cid="' + d.id + '"]');
+    if (card){ card.scrollIntoView({behavior: calmMotion() ? 'auto' : 'smooth', block:'center'}); const g = card.querySelector('input[data-f="grade"]'); if (g) g.focus({preventScroll:true}); }
+    toast('과목·결시 고사·평균을 복사했어요. 학년·반·번호와 학생 점수를 넣으세요');
+    return;
+  }
   else if (act === 'add-target'){ const nt = newTarget(c.targets.length === 1 ? '2차 정기시험' : '시험 ' + (c.targets.length + 1)); if (c.splitOthers) nt.others = [newOther()]; c.targets.push(nt); }
   else if (act === 'del-target'){ const id = b.closest('[data-tid]').getAttribute('data-tid'); c.targets = c.targets.filter(t => t.id !== id); settleSingle(c); }
   else if (act === 'add-other'){ const host = otherHost(c, b); (host ? host.others : c.others).push(newOther()); }
@@ -3182,6 +3311,7 @@ $('#stats').addEventListener('input', e => {
   if (flip) renderCases(); else updateStatViews(s);   // 칸 모양이 바뀔 때만 다시 그리고, 아니면 값만 바꿔요
   refresh();   // 3번 미리 보기·탭 숫자(4번은 들어갈 때)
 });
+$('#stats').addEventListener('change', e => { if (e.target.hasAttribute && e.target.hasAttribute('data-stat-detail')){ statsUi.detail = e.target.checked; renderStats(); } });
 $('#stats').addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const act = b.getAttribute('data-act');
@@ -3221,6 +3351,8 @@ document.addEventListener('click', e => {
   if (act === 'scroll-steps'){ scrollToSteps(); return; }
   if (act === 'copy-table'){ copyTable(); return; }
   if (act === 'hwp-layout'){ state.settings.hwp.layout = b.getAttribute('data-k'); renderExport(); return; }
+  if (act === 'hwp-fit'){ hwpUi.fit = b.getAttribute('data-fit') === '1'; fitPaper(); return; }
+  if (act === 'edit-case'){ editCase(b.getAttribute('data-cid')); return; }
   if (act === 'csv'){ saveCsv(); return; }
   if (act === 'print'){ window.print(); return; }
   if (act === 'sem-add'){ state.sem.rows.push({id:newId('s'), name:'', score:null, full:100, w:null}); renderSemester(); return; }
@@ -3549,7 +3681,22 @@ function hwpText(html){
     .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&')
     .split('\n').map(l => l.replace(/\t+$/, '').replace(/\s+$/, '')).filter(l => l.trim() !== '').join('\n');
 }
-const hwpUi = {prevOpen:true};
+const hwpUi = {prevOpen:true, fit:true};   // 화면 상태(저장하지 않아요). fit: 미리보기를 화면 폭에 맞춰 줄여 보기
+/* 4번 미리보기: ‘화면 폭에 맞춰 보기’면 A4 종이를 상자 폭에 맞춰 줄여요. transform만 쓰고 바깥 .paper-fit 크기를 줄인 크기로 맞춰
+   가로 스크롤·아래 빈칸이 없어요. .hwp-paper 안의 HTML은 그대로라 복사·끌어 복사·인쇄(#hwp-print)는 영향이 없어요 */
+function fitPaper(){
+  const box = $('#hwp-pick'); if (!box) return;
+  const wrap = box.querySelector('.paper-wrap'), fit = box.querySelector('.paper-fit'), paper = box.querySelector('.hwp-paper'); if (!wrap || !fit || !paper) return;
+  box.querySelectorAll('[data-act="hwp-fit"]').forEach(b => b.setAttribute('aria-pressed', String((b.getAttribute('data-fit') === '1') === !!hwpUi.fit)));
+  const cs = getComputedStyle(wrap), avail = wrap.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  const w = paper.offsetWidth, h = paper.offsetHeight;   // 줄이기 전 크기(transform은 이 값을 바꾸지 않아요)
+  const k = (hwpUi.fit && avail > 0 && w > avail + 0.5) ? Math.floor(avail / w * 1000) / 1000 : 1;
+  const tf = k < 1 ? 'scale(' + k + ')' : '', fw = k < 1 ? Math.floor(w * k) + 'px' : '', fh = k < 1 ? Math.ceil(h * k) + 'px' : '';
+  if (paper.style.transform !== tf) paper.style.transform = tf;
+  fit.classList.toggle('scaled', k < 1);
+  if (fit.style.width !== fw) fit.style.width = fw;
+  if (fit.style.height !== fh) fit.style.height = fh;
+}
 function renderExport(){
   renderCount.export++;
   const box = $('#hwp-pick'); if (!box) return;
@@ -3561,8 +3708,14 @@ function renderExport(){
       '<label class="chk"><input type="checkbox" data-hwp="note"> 비고</label><label class="chk"><input type="checkbox" data-hwp="calc"> 보정 기준점수·산출식</label><label class="chk"><input type="checkbox" data-hwp="sign"> 아래쪽 확인·서명란</label>' +
       '<span class="hint">이름은 이 페이지에 넣지 않아요. 붙여 넣은 뒤 한글에서 쓰세요.</span></div>' +
       '<p class="hint hwp-sortnote" hidden></p>' +
-      '<details class="hwp-prev"' + (hwpUi.prevOpen ? ' open' : '') + '><summary>미리보기 <span class="muted small hwp-paper-note">— A4 세로, 한글 기본 여백(좌우 30mm) 기준</span></summary><div class="paper-wrap"><div class="hwp-paper"></div></div></details>';
-    box.querySelector('details.hwp-prev').addEventListener('toggle', e => { hwpUi.prevOpen = e.target.open; });
+      '<details class="hwp-prev"' + (hwpUi.prevOpen ? ' open' : '') + '><summary>미리보기 <span class="muted small hwp-paper-note">— A4 세로, 한글 기본 여백(좌우 30mm) 기준</span></summary>' +
+      '<div class="fitbar" role="group" aria-label="미리보기 크기"><button type="button" data-act="hwp-fit" data-fit="1" aria-pressed="true">화면 폭에 맞춰 보기</button><button type="button" data-act="hwp-fit" data-fit="0" aria-pressed="false">원래 크기(100%)</button></div>' +
+      '<div class="paper-wrap"><div class="paper-fit"><div class="hwp-paper"></div></div></div></details>';
+    box.querySelector('details.hwp-prev').addEventListener('toggle', e => { hwpUi.prevOpen = e.target.open; if (e.target.open) fitPaper(); });
+    if ('ResizeObserver' in window){   // 창 폭이 바뀌거나 글꼴이 늦게 와서 종이 높이가 바뀌면 다시 맞춰요(다음 프레임에)
+      const ro = new ResizeObserver(() => { cancelAnimationFrame(fitPaper._raf); fitPaper._raf = requestAnimationFrame(fitPaper); });
+      ro.observe(box.querySelector('.paper-wrap')); ro.observe(box.querySelector('.hwp-paper'));
+    }
   }
   box.querySelectorAll('[data-act="hwp-layout"]').forEach(b => { const on = b.getAttribute('data-k') === H.layout; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); });
   // 비고는 카드·명단·과목별, 보정 기준점수·산출식은 카드·학급별에만 있어요(한 줄 표는 아래 ‘열 고르기’로)
@@ -3582,6 +3735,7 @@ function renderExport(){
   const html = hwpHtml(H.layout);
   box.querySelector('.hwp-paper').innerHTML = html || '<p class="muted small" style="margin:0">결시생을 넣으면 여기에 미리보기가 생겨요.</p>';
   $('#hwp-print').innerHTML = html;
+  fitPaper();
   let ps = document.getElementById('page-size');
   if (!ps){ ps = document.createElement('style'); ps.id = 'page-size'; document.head.appendChild(ps); }
   ps.textContent = H.layout === 'row' ? '@media print{@page{size:A4 landscape;margin:12mm}}' : '';
